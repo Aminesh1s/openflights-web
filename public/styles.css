@@ -463,7 +463,7 @@ table.data .x-col { width: 1%; padding-right: 0; }
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
   cursor: pointer;
@@ -477,14 +477,16 @@ table.data .x-col { width: 1%; padding-right: 0; }
   width: 10px;
   height: 1.5px;
   margin: -0.75px 0 0 -5px;
-  background: var(--text);
+  background: #c7c7cc;
   border-radius: 1px;
   transition: background 0.2s;
 }
 .expand i::after { transform: rotate(90deg); }
-tr:hover .expand { border-color: var(--text); }
-.expand.open { transform: rotate(45deg); background: var(--black); border-color: var(--black); }
-.expand.open i::before, .expand.open i::after { background: #fff; }
+tr:hover .expand { border-color: var(--line-strong); }
+tr:hover .expand i::before, tr:hover .expand i::after { background: #a1a1a6; }
+.expand.open { transform: rotate(45deg); background: var(--fill); border-color: var(--line); }
+table.data tbody tr.flash { animation: rowFlash 1.6s ease; }
+@keyframes rowFlash { 0%, 40% { background: var(--fill-2); } 100% { background: transparent; } }
 table.data tbody tr.is-open td { border-bottom-color: transparent; }
 table.data tbody tr.detail-row:hover { background: none; }
 table.data tr.detail-row td { padding: 0 32px 22px; white-space: normal; }

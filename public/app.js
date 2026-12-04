@@ -360,10 +360,18 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
   }
   draw();
   return {
-    setFilter(q, expandMatch) {
-      filterInput.value = q; apply();
-      if (expandMatch) { filtered.filter(expandMatch).forEach((r) => open.add(r)); draw(); }
-      host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Show every row again, turn to the page holding the first match, open it
+    // and scroll to it. Nothing is filtered out.
+    reveal(match) {
+      if (filterInput.value) { filterInput.value = ''; apply(); }
+      const idx = filtered.findIndex(match);
+      if (idx < 0) return;
+      page = Math.floor(idx / pageSize);
+      if (detail) open.add(filtered[idx]);
+      draw();
+      const tr = $(`tr[data-i="${idx}"]`, tbody);
+      tr.classList.add('flash');
+      tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
   };
 }
@@ -883,7 +891,7 @@ function renderHop(d) {
     </div>
     <div class="card map-card fade-up" style="margin-bottom:22px"><div class="map" id="hopMap"></div><div class="map-legend">Top 5 connecting airports by number of routes</div></div>
     ${d.hubs.length ? `<div class="hubs fade-up">${d.hubs.slice(0, 5).map((h, i) => `
-      <div class="card hub" data-via="${esc(h.iata)}" title="Show the route pairs via ${esc(h.iata)}">
+      <div class="card hub" data-via="${esc(h.iata)}" title="Show the airlines via ${esc(h.iata)}">
         <div class="hub-rank">${i + 1}</div>
         <h4>${esc(h.iata)}</h4><p>${esc(h.city)}, ${esc(h.country)}</p>
         <div class="hub-stats"><b>${fmt(h.routes)}</b> routes · ${fmt(h.pairs)} pairs<br>${mi(h.miles)} mi total</div>
@@ -939,7 +947,7 @@ function renderHop(d) {
         ? `Any leg‑1 airline connects with any leg‑2 airline: ${fmt(g.a1.size)} × ${fmt(g.a2.size)} = ${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`
         : `${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`}</p>`,
   });
-  $$('.hub', out).forEach((el) => el.addEventListener('click', () => table.setFilter(el.dataset.via, (g) => g.via === el.dataset.via)));
+  $$('.hub', out).forEach((el) => el.addEventListener('click', () => table.reveal((g) => g.via === el.dataset.via)));
 }
 
 // ------------------------------------------------------------------ code
