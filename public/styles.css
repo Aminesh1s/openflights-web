@@ -520,6 +520,7 @@ table.data tr.detail-row td { padding: 0 32px 22px; white-space: normal; }
 @keyframes grow { from { transform: scaleX(0); } }
 .bar-cell b { min-width: 36px; text-align: right; font-weight: 500; }
 
+.table-foot { margin: 0; padding: 14px 32px; font-size: 13px; line-height: 1.5; color: var(--text-3); border-top: 1px solid var(--line); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px 22px; font-size: 13px; color: var(--text-2); border-top: 1px solid var(--line); }
 .pager-buttons { display: flex; gap: 6px; }
 .pager button {

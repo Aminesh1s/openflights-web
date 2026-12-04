@@ -279,7 +279,7 @@ function drawHopMap(el, d) {
 // `orders` adds an "Order by" toggle: [{ key, label, compare(a, b), subtitle }].
 // Each row gets `_rank`, its position in the chosen order.
 // `detail(r)` makes rows expandable: a + button opens a panel under the row.
-function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filterKeys = [], onRow, csvUrl, emptyText = 'Nothing matches that filter.', orders, order, onOrder, detail }) {
+function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filterKeys = [], onRow, csvUrl, emptyText = 'Nothing matches that filter.', orders, order, onOrder, detail, footnote }) {
   let filtered = rows.slice(); let page = 0; let sortCol = null; let sortAsc = true;
   const open = new Set();
   if (detail) {
@@ -292,6 +292,7 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
       <div class="table-tools">${orderHTML}<input class="filter" type="search" placeholder="Filter" aria-label="Filter rows">
       ${csvUrl ? `<a class="btn secondary small" href="${csvUrl}">Download CSV</a>` : ''}</div></div>
     <div class="table-scroll"><table class="data"><thead><tr>${columns.map((c, i) => (c.nosort ? `<th class="x-col"></th>` : `<th data-i="${i}" class="${c.num ? 'num' : ''}" title="Sort by ${esc(c.label)}">${esc(c.label)}</th>`)).join('')}</tr></thead><tbody></tbody></table></div>
+    ${footnote ? `<p class="table-foot">${footnote}</p>` : ''}
     <div class="pager"><span class="pager-info"></span><div class="pager-buttons"><button type="button" data-p="-1" aria-label="Previous page">‹</button><button type="button" data-p="1" aria-label="Next page">›</button></div></div>
   </div>`;
   const tbody = $('tbody', host); const info = $('.pager-info', host);
@@ -922,7 +923,9 @@ function renderHop(d) {
     g.count = g.pairs.length;
     g.airlines = [...g.a1, ...g.a2].map(([c, n]) => `${c} ${n}`).join(' ');
   });
-  const airlineList = (m) => [...m].map(([c, n]) => `<li>${pill(c)}<span>${esc(n)}</span></li>`).join('');
+  // Every airline on a leg flies the same two airports, so the same miles: list them A-Z.
+  const airlineList = (m) => [...m].sort((x, y) => String(x[1]).localeCompare(String(y[1])))
+    .map(([c, n]) => `<li>${pill(c)}<span>${esc(n)}</span></li>`).join('');
   const table = dataTable($('#hopTable'), {
     title: 'Connections, shortest first',
     subtitle: `One row per connecting airport X, ordered by total great‑circle air miles of ${esc(S.iata)} → X plus X → ${esc(D.iata)}. Click a row to see its airlines.${d.truncated ? ` Showing the first ${fmt(d.pairs.length)} of ${fmt(d.totalPairs)} pairs.` : ''}`,
@@ -945,7 +948,9 @@ function renderHop(d) {
       </div>
       <p class="legs-note">${g.count === g.a1.size * g.a2.size
         ? `Any leg‑1 airline connects with any leg‑2 airline: ${fmt(g.a1.size)} × ${fmt(g.a2.size)} = ${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`
-        : `${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`}</p>`,
+        : `${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`}
+        Airlines on the same leg fly the same distance, so they are listed alphabetically.</p>`,
+    footnote: 'Connections are ordered by total air miles (leg 1 + leg 2), shortest first. Every airline on a leg flies between the same two airports, so it covers the same miles; inside a connection the airlines are listed alphabetically.',
   });
   $$('.hub', out).forEach((el) => el.addEventListener('click', () => table.reveal((g) => g.via === el.dataset.via)));
 }
