@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFlights — Air Travel Database</title>
+  <meta name="description" content="Search 67,663 airline routes between 7,698 airports. A C++ web application over the OpenFlights database.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================================================ NAV -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#/" aria-label="OpenFlights home">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+      <span>OpenFlights</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#/" data-nav="home">Overview</a>
+      <a href="#/explore" data-nav="explore">Explore</a>
+      <a href="#/onehop" data-nav="onehop">One‑Hop</a>
+      <a href="#/code" data-nav="code">Code</a>
+      <a href="#/about" data-nav="about">About</a>
+    </nav>
+    <button class="nav-search" id="openPalette" aria-label="Search (Ctrl+K)" title="Search  (Ctrl K)">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm5.3-2.2L21 21"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================ HOME -->
+<section class="page" data-page="home">
+  <div class="hero">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-shade"></div>
+    <div class="hero-content">
+      <p class="eyebrow light">OpenFlights Air Travel Database</p>
+      <h1 class="hero-title">Every route.<br><span class="gradient-text">One search away.</span></h1>
+      <p class="hero-lead"><span data-stat="routes">67,663</span> routes between <span data-stat="airports">7,698</span> airports, flown by <span data-stat="airlines">6,162</span> airlines. Served live by a C++ engine.</p>
+      <div class="search-shell hero-search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm5.3-2.2L21 21"/></svg>
+        <input id="heroSearch" type="text" placeholder="Search an airport or airline: SFO, Lufthansa, Tokyo…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="hero-actions">
+        <a class="btn primary" href="#/explore">Start exploring</a>
+        <a class="link-arrow light" href="#/onehop">Plan a one‑hop trip</a>
+      </div>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><span></span></div>
+  </div>
+
+  <div class="stats-band">
+    <div class="stat reveal"><div class="stat-num" data-count="airlines">0</div><div class="stat-label">Airlines</div></div>
+    <div class="stat reveal"><div class="stat-num" data-count="airports">0</div><div class="stat-label">Airports</div></div>
+    <div class="stat reveal"><div class="stat-num" data-count="routes">0</div><div class="stat-label">Routes</div></div>
+    <div class="stat reveal"><div class="stat-num" data-count="countries">0</div><div class="stat-label">Countries</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">At a glance</p>
+      <h2>The busiest corners of the sky.</h2>
+      <p class="lead">Ranked by the number of routes in the database. Tap any row to dive in.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card reveal"><h3 class="card-title">Top airports</h3><div class="rank-list" id="topAirports"></div></div>
+      <div class="card reveal"><h3 class="card-title">Top airlines</h3><div class="rank-list" id="topAirlines"></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">Features</p>
+      <h2>Everything the database can tell you.</h2>
+    </div>
+    <div class="bento">
+      <a class="tile tile-blue reveal" href="#/explore">
+        <span class="tile-kicker">Explore</span>
+        <span class="tile-title">Airline &amp; airport lookup</span>
+        <span class="tile-text">Every field of any entity, plus a live route map and a ranked route report.</span>
+        <span class="tile-cta">Look something up</span>
+      </a>
+      <a class="tile tile-dark reveal" href="#/onehop">
+        <span class="tile-kicker">One‑Hop</span>
+        <span class="tile-title">Connections, by air miles</span>
+        <span class="tile-text">Every S → X → D route pair, measured with GPS great‑circle distance.</span>
+        <span class="tile-cta">Find a connection</span>
+      </a>
+      <a class="tile tile-light reveal" href="#/explore/airline">
+        <span class="tile-kicker">Catalogue</span>
+        <span class="tile-title">Every airline and airport</span>
+        <span class="tile-text">Ordered by IATA code or by number of routes. Filter, sort, download CSV.</span>
+        <span class="tile-cta">Browse all</span>
+      </a>
+      <a class="tile tile-code reveal" href="#/code">
+        <span class="tile-kicker">Code</span>
+        <span class="tile-title">Read every line</span>
+        <span class="tile-text">The complete C++ source behind this site, highlighted.</span>
+        <span class="tile-cta">View source</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ EXPLORE -->
+<section class="page" data-page="explore">
+  <div class="page-head">
+    <p class="eyebrow">Explore</p>
+    <h1>Every airline. Every airport.</h1>
+    <p class="lead">Enter an IATA code (like <b>AA</b> or <b>SFO</b>) or a name, or browse the full list below.</p>
+  </div>
+  <div class="lookup-bar">
+    <div class="segmented" id="exploreSeg" role="tablist">
+      <span class="seg-thumb"></span>
+      <button type="button" data-kind="airline" class="active">Airline</button>
+      <button type="button" data-kind="airport">Airport</button>
+    </div>
+    <form class="lookup" id="exploreForm" autocomplete="off">
+      <div class="search-shell">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm5.3-2.2L21 21"/></svg>
+        <input id="exploreInput" type="text" placeholder="IATA code or name" spellcheck="false">
+      </div>
+      <button class="btn primary" type="submit">Look up</button>
+    </form>
+    <div class="chips" id="exploreChips"></div>
+  </div>
+  <div id="exploreResult" class="wide"></div>
+</section>
+
+<!-- ============================================================ ONE HOP -->
+<section class="page" data-page="onehop">
+  <div class="page-head">
+    <p class="eyebrow">One‑Hop</p>
+    <h1>Two flights. Fewest miles.</h1>
+    <p class="lead">Every pair of nonstop routes S → X → D, ranked by total great‑circle distance.</p>
+  </div>
+  <form class="hop-form" id="hopForm" autocomplete="off">
+    <div class="hop-field">
+      <label for="hopSrc">From</label>
+      <input id="hopSrc" type="text" placeholder="SFO" spellcheck="false">
+    </div>
+    <button type="button" class="swap" id="hopSwap" aria-label="Swap airports">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+    </button>
+    <div class="hop-field">
+      <label for="hopDst">To</label>
+      <input id="hopDst" type="text" placeholder="JFK" spellcheck="false">
+    </div>
+    <button class="btn primary" type="submit">Find routes</button>
+  </form>
+  <div class="chips center" id="hopChips"></div>
+  <div id="hopResult" class="wide"></div>
+</section>
+
+<!-- ============================================================ CODE -->
+<section class="page dark-page" data-page="code">
+  <div class="page-head">
+    <p class="eyebrow blue">Get Code</p>
+    <h1>Every line, vibe‑coded.</h1>
+    <p class="lead" id="codeLead">The complete C++ source of this web application.</p>
+    <div class="head-actions">
+      <a class="btn primary" href="/api/code/all?download=1">Download all source</a>
+      <a class="link-arrow light" href="/api/code/all" target="_blank" rel="noopener">Open as plain text</a>
+    </div>
+  </div>
+  <div class="code-layout wide">
+    <aside class="code-files" id="codeFiles"></aside>
+    <div class="code-view">
+      <div class="code-titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="codeName">main.cpp</span><span id="codeMeta"></span></div>
+      <div class="code-scroll" id="codeScroll"><pre class="gutter" id="codeGutter"></pre><pre class="code" id="codeBody"></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ABOUT -->
+<section class="page" data-page="about">
+  <div class="page-head">
+    <p class="eyebrow">About</p>
+    <h1>Made with C++. And a little vibe.</h1>
+    <p class="lead">A CIS 22C extra‑credit project: a complete web application generated in collaboration with an AI tool.</p>
+  </div>
+
+  <div class="id-card reveal" id="idCard">
+    <div class="avatar" id="avatar"><img id="avatarImg" alt="" hidden><span id="avatarInitials">—</span></div>
+    <div class="id-body">
+      <p class="eyebrow">Get ID · Creative genius</p>
+      <h2 id="studentName">Loading…</h2>
+      <p class="id-line"><span>De Anza Student ID</span><b id="studentId" class="mono">—</b></p>
+      <p class="id-sub" id="studentCourse"></p>
+    </div>
+  </div>
+
+  <div class="section narrow">
+    <div class="section-head reveal">
+      <p class="eyebrow">How it works</p>
+      <h2>Three layers. Zero frameworks.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card feature reveal">
+        <div class="feature-icon">⌁</div>
+        <h3>Socket‑level HTTP server</h3>
+        <p>Written directly on Winsock / BSD sockets with a fixed thread pool, so many browsers can use the site at once.</p>
+      </div>
+      <div class="card feature reveal">
+        <div class="feature-icon">⌗</div>
+        <h3>In‑memory database</h3>
+        <p>The three OpenFlights files load in well under a second into hash maps, ordered maps and a directed route graph.</p>
+      </div>
+      <div class="card feature reveal">
+        <div class="feature-icon">◐</div>
+        <h3>Single‑page front end</h3>
+        <p>Vanilla HTML, CSS and JavaScript talking to a JSON API. Maps by Leaflet with Esri tiles.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section narrow">
+    <div class="section-head reveal">
+      <p class="eyebrow">Data structures &amp; abstractions</p>
+      <h2>The design, explained.</h2>
+      <p class="lead">Answers to the project's collection‑class questions.</p>
+    </div>
+    <div class="qa" id="qa">
+      <details class="reveal" open>
+        <summary>1. Which C++ data structures collect the entities?</summary>
+        <div class="qa-body">
+          <h4>A. Airlines</h4>
+          <ul>
+            <li><code>std::vector&lt;std::shared_ptr&lt;Airline&gt;&gt;</code>: the master list in file order.</li>
+            <li><code>std::unordered_map&lt;int, std::shared_ptr&lt;Airline&gt;&gt;</code>: hash index by OpenFlights ID, used to link routes in O(1).</li>
+            <li><code>std::map&lt;std::string, std::vector&lt;std::shared_ptr&lt;Airline&gt;&gt;&gt;</code>: ordered (red‑black tree) index by IATA code. A vector is needed because 320 IATA codes are shared by more than one airline; each list is ranked by route count. In‑order traversal produces report 2.2a already sorted.</li>
+          </ul>
+          <h4>B. Airports</h4>
+          <ul>
+            <li><code>std::vector&lt;std::shared_ptr&lt;Airport&gt;&gt;</code>: master list.</li>
+            <li><code>std::unordered_map&lt;int, std::shared_ptr&lt;Airport&gt;&gt;</code>: hash index by OpenFlights ID.</li>
+            <li><code>std::map&lt;std::string, std::shared_ptr&lt;Airport&gt;&gt;</code>: ordered index by the unique IATA code (lookup and report 2.2b).</li>
+          </ul>
+          <h4>C. Routes</h4>
+          <ul>
+            <li><code>std::vector&lt;Route&gt;</code>: all 67,663 routes stored contiguously.</li>
+            <li>Four adjacency indexes, each <code>std::unordered_map&lt;int, std::vector&lt;std::size_t&gt;&gt;</code>, holding positions in that vector: routes by airline, routes by airport (either end), outgoing routes by source and incoming routes by destination. The last two make the routes a directed graph in adjacency‑list form, which the one‑hop search walks.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="reveal">
+        <summary>2. How are routes linked to an airline and to their airports?</summary>
+        <div class="qa-body">
+          <p><b>Both.</b> Each <code>Route</code> keeps the <b>numeric OpenFlights IDs</b> exactly as read from <code>routes.dat</code> (<code>airlineId</code>, <code>sourceId</code>, <code>destId</code>). While loading, each ID is resolved once through the ID hash maps into a <b>smart pointer</b> (<code>std::shared_ptr&lt;const Airline&gt;</code> and <code>std::shared_ptr&lt;const Airport&gt;</code>) stored in the route.</p>
+          <p>Reports and the graph search then follow the pointer directly instead of hashing the ID again. <code>shared_ptr</code> guarantees the entity outlives every route that points to it (no dangling pointers), and <code>const</code> stops a route from modifying the airline or airport. When the file has <code>\N</code> instead of an ID, the route is linked by its IATA/ICAO code instead.</p>
+        </div>
+      </details>
+      <details class="reveal">
+        <summary>3.1 Each airline and airport record becomes 1000× larger</summary>
+        <div class="qa-body">
+          <p>Records grow from about 100 bytes to about 100 KB, so roughly 1.4 GB for all entities. Because collections already hold <code>shared_ptr</code>s, records are never copied and the indexes and route links stay the same size. The change is a <b>hot/cold split</b>: keep the fields the reports need (ID, codes, name, coordinates) in memory and move the bulky fields to disk or a database, loaded lazily on a single‑entity retrieval and kept in an LRU cache. The full IATA reports should stream or paginate instead of building one huge response.</p>
+        </div>
+      </details>
+      <details class="reveal">
+        <summary>3.2 There are 1000× more airlines and airports</summary>
+        <div class="qa-body">
+          <p>About 6 million airlines and 7.7 million airports. A <code>std::map</code> lookup only grows from about 13 to about 23 comparisons, but each tree node costs about 64 bytes plus a heap allocation and has poor cache locality. Replace the IATA <code>std::map</code> with a <b>sorted vector (flat map)</b> built once and searched with binary search, and replace the ID hash maps with a <b>plain vector indexed by ID</b> (the IDs are dense integers). Three‑letter codes can no longer be unique (only 17,576 exist), so lookups must key on ICAO or code + country, and name search needs a prefix index (a trie). Per‑entity <code>shared_ptr</code> control blocks become significant, so ownership moves to <code>std::unique_ptr</code> in one owning vector, with routes linking by index.</p>
+        </div>
+      </details>
+      <details class="reveal">
+        <summary>3.3 There are 1000× more routes</summary>
+        <div class="qa-body">
+          <p>67 million routes. Today each <code>Route</code> carries three code strings, an equipment string and three <code>shared_ptr</code>s (about 200 bytes), which would be over 13 GB. Shrink the route to a <b>16‑byte POD</b> of 32‑bit indices (airline, source, destination) plus packed flags, with equipment in a side table. Replace the hash map of vectors with a <b>CSR (compressed sparse row) graph</b>: one offsets array and one edge array sorted by source airport, and the same for incoming edges. Pre‑aggregate per (airline, airport) route counts so reports 2.1a and 2.1b do not rescan millions of routes. The one‑hop search is already a hash join of out(S) and in(D), so it scales with airport degree rather than with the total number of routes.</p>
+        </div>
+      </details>
+      <details class="reveal">
+        <summary>3.4 Retrievals : updates goes from 100 : 1 to 1 : 100</summary>
+        <div class="qa-body">
+          <p>The current design is read‑optimised: load once, build many derived indexes (four route indexes, ordered maps, cached route counts) and read without locks. When writes dominate, every extra index is a cost on each write. So: <b>keep only the essential indexes</b> (ID and IATA hash maps) and compute reports on demand, or cache them with invalidation. Guard the collections with a <b><code>std::shared_mutex</code></b> (or sharded locks) for concurrent writers. Replace <code>std::vector&lt;Route&gt;</code>, whose deletes are O(n), with an <code>unordered_map</code> keyed by route ID or a slot vector with a free list. Link routes by <b>ID or <code>weak_ptr</code></b> instead of <code>shared_ptr</code>, so deleting an airport is not silently blocked by routes keeping it alive. Persist changes with an append‑only write‑ahead log.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="section narrow">
+    <div class="card credits reveal">
+      <h3>Data &amp; credits</h3>
+      <p>Airline, airport and route data from <a href="https://openflights.org/data.php" target="_blank" rel="noopener">OpenFlights.org</a>. Map tiles © Esri (World Light Gray Canvas) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Maps by <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
+      <p class="api-list">API: <code>/api/airline?iata=AA</code> · <code>/api/airport?iata=SFO</code> · <code>/api/report/airline?iata=AA</code> · <code>/api/report/airport?iata=SFO</code> · <code>/api/report/airlines</code> · <code>/api/report/airports</code> · <code>/api/onehop?src=SFO&amp;dst=JFK</code> · <code>/api/id</code> · <code>/api/code</code>. Add <code>&amp;format=csv</code> to any report to download it.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>OpenFlights Air Travel Database · CIS 22C Extra Credit · De Anza College</p>
+    <p class="muted">C++17 server · Data © OpenFlights.org · Press <kbd>Ctrl</kbd> <kbd>K</kbd> to search anywhere</p>
+  </div>
+</footer>
+
+<!-- ============================================================ PALETTE -->
+<div class="palette" id="palette" hidden>
+  <div class="palette-backdrop" data-close></div>
+  <div class="palette-panel" role="dialog" aria-label="Search">
+    <div class="palette-input">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm5.3-2.2L21 21"/></svg>
+      <input id="paletteInput" type="text" placeholder="Search airports, airlines and pages" spellcheck="false" autocomplete="off">
+      <kbd>esc</kbd>
+    </div>
+    <div class="palette-results" id="paletteResults"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>

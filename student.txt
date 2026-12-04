@@ -1,0 +1,6 @@
+# Shown by "Get ID" (requirement 2.3). Environment variables STUDENT_NAME and
+# STUDENT_ID override these values.
+name: Your Name
+id: 00000000
+school: De Anza College
+course: CIS 22C - Data Abstraction and Structures

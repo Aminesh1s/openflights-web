@@ -1,0 +1,12 @@
+# Render blueprint: New > Blueprint, point it at this repository.
+services:
+  - type: web
+    name: openflights-cpp
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: STUDENT_NAME
+        sync: false
+      - key: STUDENT_ID
+        sync: false
