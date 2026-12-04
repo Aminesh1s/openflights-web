@@ -454,6 +454,50 @@ table.data .rank { color: var(--text-3); width: 1%; }
 table.data .strong { font-weight: 500; }
 table.data .muted { color: var(--text-2); }
 table.data .nowrap { white-space: nowrap; }
+table.data .via-city { font-weight: 500; margin-left: 4px; }
+
+/* expandable rows */
+table.data .x-col { width: 1%; padding-right: 0; }
+.expand {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.25s;
+}
+.expand i::before, .expand i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -5px;
+  background: var(--text);
+  border-radius: 1px;
+  transition: background 0.2s;
+}
+.expand i::after { transform: rotate(90deg); }
+tr:hover .expand { border-color: var(--text); }
+.expand.open { transform: rotate(45deg); background: var(--black); border-color: var(--black); }
+.expand.open i::before, .expand.open i::after { background: #fff; }
+table.data tbody tr.is-open td { border-bottom-color: transparent; }
+table.data tbody tr.detail-row:hover { background: none; }
+table.data tr.detail-row td { padding: 0 32px 22px; white-space: normal; }
+.detail { padding: 22px 24px; background: var(--fill); border-radius: 14px; animation: detailIn 0.25s ease; }
+@keyframes detailIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.detail .code-pill { background: var(--surface); }
+.legs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.leg h5 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.leg > p { margin: 2px 0 12px; font-size: 13px; color: var(--text-2); }
+.leg ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.leg li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.legs-note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-strong); font-size: 13px; color: var(--text-2); }
+@media (max-width: 760px) { .legs { grid-template-columns: 1fr; gap: 20px; } }
 
 .code-pill {
   display: inline-block;

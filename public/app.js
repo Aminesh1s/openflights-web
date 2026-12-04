@@ -278,15 +278,20 @@ function drawHopMap(el, d) {
 
 // `orders` adds an "Order by" toggle: [{ key, label, compare(a, b), subtitle }].
 // Each row gets `_rank`, its position in the chosen order.
-function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filterKeys = [], onRow, csvUrl, emptyText = 'Nothing matches that filter.', orders, order, onOrder }) {
+// `detail(r)` makes rows expandable: a + button opens a panel under the row.
+function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filterKeys = [], onRow, csvUrl, emptyText = 'Nothing matches that filter.', orders, order, onOrder, detail }) {
   let filtered = rows.slice(); let page = 0; let sortCol = null; let sortAsc = true;
+  const open = new Set();
+  if (detail) {
+    columns = [{ label: '', nosort: true, cls: 'x-col', render: (r) => `<button type="button" class="expand${open.has(r) ? ' open' : ''}" aria-expanded="${open.has(r)}" aria-label="Show airlines"><i></i></button>` }, ...columns];
+  }
   const orderHTML = orders ? `<div class="order-toggle"><span>Order by</span><div class="segmented small" role="tablist" aria-label="Order by">
       <span class="seg-thumb"></span>${orders.map((o) => `<button type="button" data-kind="${o.key}">${esc(o.label)}</button>`).join('')}</div></div>` : '';
   host.innerHTML = `<div class="card table-card fade-up">
     <div class="table-head"><div><h3>${title}</h3><p class="table-sub">${subtitle || ''}</p></div>
       <div class="table-tools">${orderHTML}<input class="filter" type="search" placeholder="Filter" aria-label="Filter rows">
       ${csvUrl ? `<a class="btn secondary small" href="${csvUrl}">Download CSV</a>` : ''}</div></div>
-    <div class="table-scroll"><table class="data"><thead><tr>${columns.map((c, i) => `<th data-i="${i}" class="${c.num ? 'num' : ''}" title="Sort by ${esc(c.label)}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
+    <div class="table-scroll"><table class="data"><thead><tr>${columns.map((c, i) => (c.nosort ? `<th class="x-col"></th>` : `<th data-i="${i}" class="${c.num ? 'num' : ''}" title="Sort by ${esc(c.label)}">${esc(c.label)}</th>`)).join('')}</tr></thead><tbody></tbody></table></div>
     <div class="pager"><span class="pager-info"></span><div class="pager-buttons"><button type="button" data-p="-1" aria-label="Previous page">‹</button><button type="button" data-p="1" aria-label="Next page">›</button></div></div>
   </div>`;
   const tbody = $('tbody', host); const info = $('.pager-info', host);
@@ -296,8 +301,9 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
     const start = page * pageSize;
     const slice = filtered.slice(start, start + pageSize);
     tbody.innerHTML = slice.length
-      ? slice.map((r, i) => `<tr class="${onRow ? 'clickable' : ''}" data-i="${start + i}">${columns.map((c) =>
-          `<td class="${c.cls || ''}${c.num ? ' num' : ''}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}</tr>`).join('')
+      ? slice.map((r, i) => `<tr class="${onRow || detail ? 'clickable' : ''}${open.has(r) ? ' is-open' : ''}" data-i="${start + i}">${columns.map((c) =>
+          `<td class="${c.cls || ''}${c.num ? ' num' : ''}">${c.render ? c.render(r) : esc(r[c.key])}</td>`).join('')}</tr>` +
+          (detail && open.has(r) ? `<tr class="detail-row"><td colspan="${columns.length}"><div class="detail">${detail(r)}</div></td></tr>` : '')).join('')
       : `<tr><td colspan="${columns.length}" class="empty-row">${esc(emptyText)}</td></tr>`;
     info.textContent = filtered.length ? `${fmt(start + 1)}–${fmt(start + slice.length)} of ${fmt(filtered.length)}` : 'No results';
     prev.disabled = page === 0;
@@ -319,7 +325,7 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
     draw();
   }
   filterInput.addEventListener('input', debounce(apply, 120));
-  $$('th', host).forEach((th) => th.addEventListener('click', () => {
+  $$('th[data-i]', host).forEach((th) => th.addEventListener('click', () => {
     const i = +th.dataset.i;
     if (sortCol === i) sortAsc = !sortAsc; else { sortCol = i; sortAsc = !columns[i].num; }
     $$('th', host).forEach((h) => h.classList.remove('sorted', 'asc'));
@@ -328,7 +334,14 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
   }));
   prev.addEventListener('click', () => { page--; draw(); });
   next.addEventListener('click', () => { page++; draw(); });
-  if (onRow) tbody.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) onRow(filtered[+tr.dataset.i]); });
+  if (detail) {
+    tbody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+      const r = filtered[+tr.dataset.i];
+      if (open.has(r)) open.delete(r); else open.add(r);
+      draw();
+    });
+  } else if (onRow) tbody.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) onRow(filtered[+tr.dataset.i]); });
 
   function setOrder(key) {
     const o = orders.find((x) => x.key === key) || orders[0];
@@ -347,7 +360,11 @@ function dataTable(host, { title, subtitle, columns, rows, pageSize = 25, filter
   }
   draw();
   return {
-    setFilter(q) { filterInput.value = q; apply(); host.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    setFilter(q, expandMatch) {
+      filterInput.value = q; apply();
+      if (expandMatch) { filtered.filter(expandMatch).forEach((r) => open.add(r)); draw(); }
+      host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
   };
 }
 
@@ -878,25 +895,51 @@ function renderHop(d) {
     $('#hopTable').innerHTML = errorHTML('No one‑hop connections', `No pair of nonstop routes links ${S.iata} to ${D.iata} through a single airport.`);
     return;
   }
-  d.pairs.forEach((p, i) => { p.rank = i + 1; p.detour = 100 * (p.total / d.directMiles - 1); });
+  // Every pair through the same airport X has the same leg miles, so show one
+  // row per X (already in total-miles order) and expand it to list the airlines.
+  const groups = []; const byVia = new Map();
+  for (const p of d.pairs) {
+    let g = byVia.get(p.via);
+    if (!g) {
+      g = { via: p.via, viaCity: p.viaCity, leg1: p.leg1, leg2: p.leg2, total: p.total,
+        detour: 100 * (p.total / d.directMiles - 1), pairs: [], a1: new Map(), a2: new Map() };
+      byVia.set(p.via, g); groups.push(g);
+    }
+    g.pairs.push(p);
+    g.a1.set(p.airline1, p.airline1Name);
+    g.a2.set(p.airline2, p.airline2Name);
+  }
+  groups.forEach((g, i) => {
+    g.rank = i + 1;
+    g.count = g.pairs.length;
+    g.airlines = [...g.a1, ...g.a2].map(([c, n]) => `${c} ${n}`).join(' ');
+  });
+  const airlineList = (m) => [...m].map(([c, n]) => `<li>${pill(c)}<span>${esc(n)}</span></li>`).join('');
   const table = dataTable($('#hopTable'), {
-    title: 'Route pairs, shortest first',
-    subtitle: `Total great‑circle air miles of ${esc(S.iata)} → X plus X → ${esc(D.iata)}${d.truncated ? ` · showing the first ${fmt(d.pairs.length)} of ${fmt(d.totalPairs)}` : ''}.`,
-    rows: d.pairs, pageSize: 25,
-    filterKeys: ['via', 'viaCity', 'airline1', 'airline2', 'airline1Name', 'airline2Name'],
+    title: 'Connections, shortest first',
+    subtitle: `One row per connecting airport X, ordered by total great‑circle air miles of ${esc(S.iata)} → X plus X → ${esc(D.iata)}. Click a row to see its airlines.${d.truncated ? ` Showing the first ${fmt(d.pairs.length)} of ${fmt(d.totalPairs)} pairs.` : ''}`,
+    rows: groups, pageSize: 25,
+    filterKeys: ['via', 'viaCity', 'airlines'],
     csvUrl: `/api/onehop?src=${enc(S.iata)}&dst=${enc(D.iata)}&format=csv`,
     columns: [
       { label: '#', key: 'rank', cls: 'rank', num: true },
-      { label: 'Via', key: 'via', render: (r) => `${pill(r.via)} <span class="muted">${esc(r.viaCity)}</span>` },
-      { label: 'Leg 1 airline', key: 'airline1Name', render: (r) => `${pill(r.airline1)} ${esc(r.airline1Name)}` },
-      { label: 'Leg 2 airline', key: 'airline2Name', render: (r) => `${pill(r.airline2)} ${esc(r.airline2Name)}` },
+      { label: 'Via', key: 'viaCity', render: (r) => `${pill(r.via)} <span class="via-city">${esc(r.viaCity)}</span>` },
+      { label: 'Airlines', key: 'count', num: true, render: (r) => `<span class="muted">${fmt(r.a1.size)} → ${fmt(r.a2.size)} · </span>${fmt(r.count)} pair${r.count === 1 ? '' : 's'}` },
       { label: 'Leg 1 mi', key: 'leg1', num: true, render: (r) => mi(r.leg1) },
       { label: 'Leg 2 mi', key: 'leg2', num: true, render: (r) => mi(r.leg2) },
       { label: 'Total mi', key: 'total', num: true, render: (r) => `<b>${mi(r.total)}</b>` },
       { label: 'Detour', key: 'detour', num: true, render: (r) => `<span class="muted">+${r.detour.toFixed(1)}%</span>` },
     ],
+    detail: (g) => `
+      <div class="legs">
+        <div class="leg"><h5>Leg 1 · ${esc(S.iata)} → ${esc(g.via)}</h5><p>${mi(g.leg1)} mi · ${fmt(g.a1.size)} airline${g.a1.size === 1 ? '' : 's'}</p><ul>${airlineList(g.a1)}</ul></div>
+        <div class="leg"><h5>Leg 2 · ${esc(g.via)} → ${esc(D.iata)}</h5><p>${mi(g.leg2)} mi · ${fmt(g.a2.size)} airline${g.a2.size === 1 ? '' : 's'}</p><ul>${airlineList(g.a2)}</ul></div>
+      </div>
+      <p class="legs-note">${g.count === g.a1.size * g.a2.size
+        ? `Any leg‑1 airline connects with any leg‑2 airline: ${fmt(g.a1.size)} × ${fmt(g.a2.size)} = ${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`
+        : `${fmt(g.count)} route pairs, each ${mi(g.total)} mi.`}</p>`,
   });
-  $$('.hub', out).forEach((el) => el.addEventListener('click', () => table.setFilter(el.dataset.via)));
+  $$('.hub', out).forEach((el) => el.addEventListener('click', () => table.setFilter(el.dataset.via, (g) => g.via === el.dataset.via)));
 }
 
 // ------------------------------------------------------------------ code
